@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10152b"><title>100 Juegos Offline</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10152b;color:#f5f7ff;font-family:system-ui,Arial}
+header{padding:22px 16px 14px;background:linear-gradient(135deg,#252d62,#713c91);position:sticky;top:0;z-index:2}
+h1{margin:0;font-size:26px}header p{margin:5px 0 0;color:#d9dafa;font-size:13px}
+main{padding:14px;max-width:850px;margin:auto}.tools{display:flex;gap:8px;margin-bottom:14px}
+input{min-width:0;flex:1;padding:12px;border-radius:12px;border:1px solid #424b75;background:#1b2240;color:white;font-size:15px}
+button{border:0;border-radius:12px;padding:12px 14px;background:#7655e8;color:white;font-weight:700;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.game{background:#1b2240;border:1px solid #303a65;border-radius:15px;padding:13px;text-align:left;min-height:100px}
+.game b{display:block;font-size:15px;margin:5px 0}.game small{color:#b9c2e8}
+.emoji{font-size:25px}.panel{display:none;background:#1b2240;border:1px solid #424b75;border-radius:18px;padding:16px;margin-bottom:15px}
+.panel h2{margin:0 0 8px}.muted{color:#b9c2e8;font-size:13px}
+#playArea{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.big{font-size:30px;font-weight:800}.choices{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.choice{min-width:75px;background:#394777}.primary{background:#7655e8}.danger{background:#a43f60}
+.score{color:#9de7bd;font-weight:700}.hidden{display:none!important}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head>
+<body>
+<header><h1>🎮 100 JUEGOS OFFLINE</h1><p>100 minijuegos · Sin Internet · Tus récords se guardan en este dispositivo</p></header>
+<main>
+<section class="panel" id="panel">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h2 id="gameTitle">Juego</h2><div class="muted" id="gameDesc"></div></div><button class="danger" onclick="closeGame()">✕</button></div>
+<div id="playArea"></div><div class="score" id="scoreLine"></div>
+</section>
+<div class="tools"><input id="search" placeholder="Buscar un juego..." oninput="renderGames()"><button onclick="renderGames()">Buscar</button></div>
+<div class="muted" id="count"></div><div class="grid" id="games"></div>
+</main>
+<script>
+const icons=["🧠","⚡","🎯","🔢","🎨","🧩","✊","🔤","🐍","🏃"];
+const bases=[
+["Memoria","Encuentra las parejas de cartas.","memory","🧠"],
+["Reflejos","Toca cuando aparezca la señal.","reaction","⚡"],
+["Toque rápido","Pulsa el objetivo tantas veces como puedas.","tap","🎯"],
+["Adivina el número","Encuentra el número secreto.","guess","🔢"],
+["Secuencia","Repite la secuencia de colores.","sequence","🎨"],
+["Tres en raya","Juega contra la máquina.","ttt","❎"],
+["Piedra, papel o tijera","Gana a la computadora.","rps","✊"],
+["Palabras","Escribe la palabra correctamente.","typing","🔤"],
+["Serpiente","Come puntos y evita chocarte.","snake","🐍"],
+["Esquiva","Esquiva los obstáculos.","dodge","🏃"]
+];
+const games=[];
+for(let i=0;i<100;i++){let b=bases[i%10],level=Math.floor(i/10)+1;games.push({id:i+1,name:`${b[0]} ${level}`,desc:b[1],type:b[2],icon:b[3],level});}
+let current=null,score=0,timer=null,cleanup=null;
+function renderGames(){let q=document.getElementById("search").value.toLowerCase();let list=games.filter(g=>(g.name+" "+g.desc).toLowerCase().includes(q));document.getElementById("count").textContent=`${list.length} de 100 juegos`;document.getElementById("games").innerHTML=list.map(g=>`<button class="game" onclick="startGame(${g.id})"><span class="emoji">${g.icon}</span><b>${g.id}. ${g.name}</b><small>${g.desc}</small></button>`).join("")}
+function closeGame(){if(timer)clearInterval(timer);if(cleanup)cleanup();timer=null;cleanup=null;document.getElementById("panel").style.display="none";current=null}
+function startGame(id){closeGame();current=games[id-1];score=0;document.getElementById("panel").style.display="block";document.getElementById("gameTitle").textContent=current.icon+" "+current.name;document.getElementById("gameDesc").textContent=current.desc;document.getElementById("scoreLine").textContent="";let a=document.getElementById("playArea");a.innerHTML="";window.scrollTo({top:0,behavior:"smooth"});({memory, reaction, tap, guess, sequence, ttt, rps, typing, snake, dodge})[current.type](a,current.level)}
+function finish(points){let key="record_"+current.id;let old=+(localStorage.getItem(key)||0);if(points>old)localStorage.setItem(key,points);document.getElementById("scoreLine").textContent=`Puntuación: ${points} · Récord: ${Math.max(points,old)}`}
+function btn(area,label,fn){let b=document.createElement("button");b.className="choice";b.textContent=label;b.onclick=fn;area.appendChild(b);return b}
+function memory(a,l){let n=Math.min(4+Math.floor(l/2),8),vals=Array.from({length:n},(_,i)=>["🍎","🚀","🐸","⭐","🎲","🍕","🐱","⚽"][i]);let deck=[...vals,...vals].sort(()=>Math.random()-.5),open=[],done=0,moves=0;a.innerHTML='<div class="muted">Encuentra todas las parejas. Movimientos: <span id="mv">0</span></div><div class="choices" id="cards"></div>';let c=a.querySelector("#cards");deck.forEach((v,i)=>{let b=btn(c,"❔",()=>{if(b.dataset.lock||open.length===2||b.textContent!=="❔")return;b.textContent=v;open.push(b);if(open.length===2){moves++;a.querySelector("#mv").textContent=moves;if(open[0].textContent===open[1].textContent){open.forEach(x=>x.dataset.lock=1);done+=2;open=[];if(done===deck.length)finish(Math.max(1,100-moves));}else setTimeout(()=>{open.forEach(x=>x.textContent="❔");open=[]},650)}});b.style.fontSize="24px";b.style.minWidth="54px"})}
+function reaction(a,l){a.innerHTML='<div class="big">Prepárate...</div><div class="muted">Pulsa cuando la pantalla se ponga verde.</div>';let start=0,ready=false,ended=false;let delay=1200+Math.random()*2500+ l*100;timer=setTimeout(()=>{ready=true;start=Date.now();a.innerHTML='<button class="primary" style="font-size:28px;padding:35px" id="hit">¡AHORA!</button>';a.querySelector("#hit").onclick=()=>{if(ended)return;ended=true;let ms=Date.now()-start; a.innerHTML=`<div class="big">${ms} ms</div><button onclick="startGame(${current.id})">Otra vez</button>`;finish(Math.max(0,1000-ms))}},delay);a.onclick=()=>{if(!ready&&!ended){ended=true;clearTimeout(timer);a.innerHTML='<div class="big">¡Demasiado pronto!</div><button onclick="startGame('+current.id+')">Reintentar</button>';finish(0)}}}
+function tap(a,l){let left=10+Math.min(l*2,20),hits=0;a.innerHTML=`<div>Tiempo: <b id="left">${left}</b> s</div><div class="big" id="hits">0</div><button class="primary" style="font-size:25px;padding:28px" id="tapbtn">¡TOCA!</button>`;a.querySelector("#tapbtn").onclick=()=>{hits++;a.querySelector("#hits").textContent=hits};timer=setInterval(()=>{left--;a.querySelector("#left").textContent=left;if(left<=0){clearInterval(timer);finish(hits);a.querySelector("#tapbtn").disabled=true}},1000)}
+function guess(a,l){let max=10+l*10,secret=1+Math.floor(Math.random()*max),tries=0;a.innerHTML=`<div>Adivina un número del 1 al ${max}</div><input id="guessin" type="number" min="1" max="${max}" style="max-width:140px"><button id="guessbtn">Probar</button><div id="hint"></div>`;a.querySelector("#guessbtn").onclick=()=>{let v=+a.querySelector("#guessin").value;if(!v)return;tries++;let h=a.querySelector("#hint");if(v===secret){h.textContent=`¡Correcto en ${tries} intentos!`;finish(Math.max(1,100-tries*5))}else h.textContent=v<secret?"Más alto ⬆️":"Más bajo ⬇️"}}
+function sequence(a,l){let colors=["🔴","🟢","🔵","🟡"],seq=[],step=0,round=0;a.innerHTML='<div class="big" id="seqmsg">Memoriza y repite</div><div class="choices" id="seqbtn"></div><button id="newseq">Empezar</button>';let c=a.querySelector("#seqbtn");colors.forEach((x,i)=>btn(c,x,()=>{if(!seq.length)return;if(i!==seq[step]){a.querySelector("#seqmsg").textContent="¡Fin! Ronda "+round;finish(round*10);seq=[];return}step++;if(step===seq.length){round++;step=0;setTimeout(next,400)}}));function next(){seq.push(Math.floor(Math.random()*4));a.querySelector("#seqmsg").textContent="Ronda "+(round+1);let j=0;let iv=setInterval(()=>{a.querySelector("#seqmsg").textContent=colors[seq[j]];j++;if(j>=seq.length){clearInterval(iv);setTimeout(()=>a.querySelector("#seqmsg").textContent="Tu turno",350)}},550)}a.querySelector("#newseq").onclick=()=>{seq=[];round=0;step=0;next()}}
+function ttt(a,l){let board=Array(9).fill(""),turn="X",over=false;a.innerHTML='<div class="muted">Tú eres ❎. La máquina es ⭕.</div><div class="choices" id="board"></div>';let c=a.querySelector("#board");function draw(){c.innerHTML="";board.forEach((v,i)=>{let b=btn(c,v||"　",()=>move(i));b.style.width="75px";b.style.height="65px";b.style.fontSize="25px"})}function win(p){return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(s=>s.every(i=>board[i]===p))}function move(i){if(over||board[i])return;board[i]="X";if(win("X")){over=true;finish(100);draw();return}let free=board.map((v,i)=>v?null:i).filter(v=>v!==null);if(!free.length){over=true;finish(50);draw();return}let m=free[Math.floor(Math.random()*free.length)];board[m]="O";if(win("O")){over=true;finish(0)}else if(board.every(Boolean)){over=true;finish(50)}draw()}draw()}
+function rps(a,l){let opts=["✊ Piedra","✋ Papel","✌️ Tijera"];a.innerHTML='<div>Elige tu jugada</div><div class="choices" id="rps"></div><div id="result" class="big"></div>';opts.forEach((x,i)=>btn(a.querySelector("#rps"),x,()=>{let c=Math.floor(Math.random()*3),d=(i-c+3)%3,res=d===0?"Empate":d===1?"¡Ganaste!":"Perdiste";a.querySelector("#result").textContent=`Tú: ${opts[i]} · CPU: ${opts[c]} — ${res}`;finish(d===1?100:d===0?50:0)}))}
+function typing(a,l){let words=["mariposa","planeta","aventura","estrella","computadora","bicicleta","galaxia","montaña","chocolate","dinosaurio"];let word=words[Math.floor(Math.random()*words.length)];a.innerHTML=`<div class="big">${word}</div><input id="wordin" placeholder="Escribe la palabra" autocomplete="off"><button id="wordbtn">Comprobar</button><div id="wordmsg"></div>`;a.querySelector("#wordbtn").onclick=()=>{let ok=a.querySelector("#wordin").value.trim().toLowerCase()===word;a.querySelector("#wordmsg").textContent=ok?"¡Correcto!":"Inténtalo otra vez";if(ok)finish(100)}}
+function snake(a,l){let pos=4,food=8,dir=1,score=0,dead=false;a.innerHTML='<div>Usa los botones para mover la serpiente.</div><div class="big" id="snakeboard" style="letter-spacing:8px;line-height:1.8"></div><div class="choices" id="dirs"></div>';let dirs=[["⬆️",-5],["⬅️",-1],["⬇️",5],["➡️",1]];dirs.forEach(([s,d])=>btn(a.querySelector("#dirs"),s,()=>{if((dir+d)!==0)dir=d}));function draw(){let out="";for(let i=0;i<25;i++)out+=i===pos?"🟩":i===food?"🍎":"▫️";a.querySelector("#snakeboard").textContent=out}timer=setInterval(()=>{if(dead)return;let next=pos+dir;if(next<0||next>=25||((dir===1||dir===-1)&&Math.floor(next/5)!==Math.floor(pos/5))){dead=true;clearInterval(timer);finish(score);return}pos=next;if(pos===food){score++;food=Math.floor(Math.random()*25);while(food===pos)food=Math.floor(Math.random()*25)}draw()},500);draw()}
+function dodge(a,l){let score=0,left=15;a.innerHTML='<div>Evita tocar los obstáculos. Muévete entre izquierda y derecha.</div><div class="big" id="dscore">0</div><div class="choices"><button id="left">⬅️</button><button id="right">➡️</button></div><div id="dmsg"></div>';let lane=1,ob=Math.floor(Math.random()*3);function move(d){lane=Math.max(0,Math.min(2,lane+d));if(lane===ob){clearInterval(timer);a.querySelector("#dmsg").textContent="¡Te atraparon!";finish(score)}}a.querySelector("#left").onclick=()=>move(-1);a.querySelector("#right").onclick=()=>move(1);timer=setInterval(()=>{score++;ob=Math.floor(Math.random()*3);a.querySelector("#dscore").textContent=score;if(score>=left*2){clearInterval(timer);finish(score)}},700)}
+renderGames();
+</script></body></html>

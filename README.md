@@ -1,39 +1,17 @@
-# 🎮 100 JUEGOS OFFLINE
+# 100 Juegos Offline
 
-¡Bienvenido a 100 Juegos Offline!
+Aplicación Android de minijuegos que funciona sin conexión. No solicita permiso de Internet.
 
-Una aplicación Android con 100 minijuegos para divertirte sin conexión a Internet.
+## Crear el APK en GitHub
+1. Crea un repositorio llamado `100-juegos-offline`.
+2. Sube todos los archivos de esta carpeta a la raíz del repositorio.
+3. Abre **Actions** y ejecuta **Construir APK** (o espera al primer push).
+4. En la ejecución terminada, descarga el artefacto `100-juegos-offline-apk`.
+5. Dentro encontrarás `app-debug.apk`. Instálalo en Android.
 
-## 🕹️ Características
+## Desarrollo
+- Interfaz y juegos: `app/src/main/assets/index.html`
+- Aplicación Android: `app/src/main/java/com/elias/juegosoffline/MainActivity.java`
+- Compilación automática: `.github/workflows/build-apk.yml`
 
-- 100 juegos disponibles.
-- 10 tipos de minijuegos.
-- Récords guardados en tu dispositivo.
-- Interfaz moderna.
-- Compatible con Android.
-- No necesita Internet.
-
-## 🎯 Juegos
-
-1. Memoria
-2. Reflejos
-3. Toque rápido
-4. Adivina el número
-5. Secuencia de colores
-6. Tres en raya
-7. Piedra, papel o tijera
-8. Palabras
-9. Serpiente
-10. Esquiva obstáculos
-
-## 📱 Instalación
-
-Descarga el APK desde la sección Releases de GitHub.
-
-## 👨‍💻 Desarrollador
-
-Elias
-
-## 📦 Versión
-
-1.0.0
+Los 100 títulos son 10 tipos de minijuego con 10 niveles/variantes cada uno. Los récords se guardan localmente en el dispositivo.
